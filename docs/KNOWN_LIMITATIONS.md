@@ -8,4 +8,4 @@
 - The local CPU classifier recognizes six intents for one chosen field and can misclassify unfamiliar wording. Optional Qwen WebGPU generation failed on the test device.
 - ML methods are simple baselines. Missing calendar dates are omitted. Forecast intervals, seasonality modelling and stability scores are future work.
 - Fixed-size table pagination replaces virtualization. OpenTelemetry exporters, automatic rollback, offsite backups and full hosted load tests remain outstanding. The current UI uses a small set of accessible transitions. Automated accessibility coverage concerns the landing and overview pages.
-- Vercel has no GitHub provider linked for this project. Source publication and deployment used separate authenticated integrations. A hosted CI run has yet to be confirmed.
+- GitHub pushes deploy to Vercel. A separate GitHub Actions run has yet to be confirmed.

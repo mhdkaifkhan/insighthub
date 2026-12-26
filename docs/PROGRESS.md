@@ -7,7 +7,7 @@
 | C · dashboards and SQL | Core verified | Device reload, aggregate query and exports checked. Advanced sizing and additional SQL grammar remain limited. |
 | D · AI, ML and sharing | Partial | Verified CPU inference, Redis hits, live access isolation and snapshot revocation. Optional WebGPU generation failed. |
 | E · quality | Partial | 38 unit and six browser scenarios passed locally. Two production accounts passed isolation and deletion. Restore testing pending. |
-| F · publication | Partial | GitHub publication and direct Vercel release verified. Owner Git integration pending. |
+| F · publication | Partial | Vercel Git deployments verified from main. GitHub Actions status unconfirmed. |
 | G · evidence and documents | Verified | Private Word and PDF files refreshed with live results. |
 
 ## Resume point

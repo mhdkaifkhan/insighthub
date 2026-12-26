@@ -1,6 +1,6 @@
 # Deployment and maintenance
 
-The public application is hosted on [Vercel](https://insighthub-mhdkaifkhan.vercel.app). Its project is insighthub-mhdkaifkhan in Kaif's projects, on Hobby, using Node 24 and Mumbai functions. The initial application was deployed from scanned source files. Vercel returned no_github_account_connected for Git deploys. Connect the owner's GitHub identity in Vercel, then link the existing project to mhdkaifkhan/insighthub and main. Check the first preview and required repository permissions before relying on push deployment.
+[InsightHub](https://insighthub-mhdkaifkhan.vercel.app) runs on Vercel Hobby with Node 24 and Mumbai functions. Pushes to mhdkaifkhan/insighthub main trigger production builds. Vercel recorded Git as the source for f03efff8 and 02af162d and both reached READY. Check the deployment SHA and public alias before rerunning hosted verification. GitHub Actions is a separate check.
 
 ## Server configuration
 
