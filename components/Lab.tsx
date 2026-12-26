@@ -219,15 +219,30 @@ export default function Lab({
               </Field>
             </div>
             <Field label="SQL statement">
-              <textarea
-                spellCheck={false}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !busy)
-                    sql();
-                }}
-              />
+              <div className="sql-editor">
+                <pre aria-hidden="true">
+                  {query
+                    .split(
+                      /(\b(?:select|from|dataset|where|sum|avg|count|group|by|order|desc|asc|as|limit|distinct|max|min|having)\b|'[^']*'|"[^"]*")/gi,
+                    )
+                    .map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s))}
+                  {"\n"}
+                </pre>
+                <textarea
+                  maxLength={3000}
+                  onScroll={(e) => {
+                    const mirror = e.currentTarget.previousElementSibling;
+                    if (mirror) mirror.scrollTop = e.currentTarget.scrollTop;
+                  }}
+                  spellCheck={false}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !busy)
+                      sql();
+                  }}
+                />
+              </div>
             </Field>
             <div className="controls">
               <button className="btn primary" disabled={busy} onClick={sql}>

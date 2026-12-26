@@ -14,6 +14,19 @@ const actions = [
   "report",
 ] as const;
 type Action = (typeof actions)[number];
+async function bounded<T>(operation: Promise<T>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error("Model timeout")), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export default function Assistant({ d, t, scope }: ViewProps) {
   const [col, setCol] = useState(0),
     [question, setQuestion] = useState(""),
@@ -66,10 +79,14 @@ export default function Assistant({ d, t, scope }: ViewProps) {
       worker.current = new Worker(
         new URL("../lib/ai.worker.ts", import.meta.url),
       );
-      engine.current = await CreateWebWorkerMLCEngine(
-        worker.current,
-        "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
-        { initProgressCallback: (p) => setStatus(p.text) },
+      engine.current = await bounded(
+        CreateWebWorkerMLCEngine(
+          worker.current,
+          "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+          { initProgressCallback: (p) => setStatus(p.text) },
+          { context_window_size: 1024 },
+        ),
+        300000,
       );
       setActive(true);
       setStatus("Local model ready.");
@@ -169,18 +186,21 @@ export default function Assistant({ d, t, scope }: ViewProps) {
     if (!engine.current || !question.trim()) return;
     setBusy(true);
     try {
-      const output = await engine.current.chat.completions.create({
-        messages: [
-          {
-            role: "system",
-            content:
-              "Classify the user question. Return exactly one word from summary, missing, distribution, chart, sql, report. Use summary for averages and range.",
-          },
-          { role: "user", content: question.slice(0, 600) },
-        ],
-        temperature: 0,
-        max_tokens: 8,
-      });
+      const output = await bounded(
+        engine.current.chat.completions.create({
+          messages: [
+            {
+              role: "system",
+              content:
+                "Classify the user question. Return exactly one word from summary, missing, distribution, chart, sql, report. Use summary for averages and range.",
+            },
+            { role: "user", content: question.slice(0, 600) },
+          ],
+          temperature: 0,
+          max_tokens: 8,
+        }),
+        45000,
+      );
       const intent = output.choices[0].message.content
         ?.toLowerCase()
         .trim()
@@ -198,7 +218,12 @@ export default function Assistant({ d, t, scope }: ViewProps) {
       );
       setQuestion("");
     } catch {
-      setStatus("Inference failed. Use a calculation tool.");
+      worker.current?.terminate();
+      engine.current = null;
+      setActive(false);
+      setStatus(
+        "Inference failed or timed out. Reload the model or use a calculation tool.",
+      );
     } finally {
       setBusy(false);
     }

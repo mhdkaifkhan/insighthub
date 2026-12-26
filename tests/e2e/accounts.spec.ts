@@ -6,7 +6,8 @@ import {
 } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
-test.setTimeout(90000);const base = "http://localhost:3137",
+test.setTimeout(90000);
+const base = "http://localhost:3137",
   password = () => randomBytes(20).toString("base64url");
 async function inbox(email: string, subject: string) {
   const lines = (await readFile(".local/test/mail.ndjson", "utf8"))
@@ -41,14 +42,16 @@ async function verified() {
   const link = await inbox(email, "Verify");
   expect(new URL(link).origin).toBe(base);
   await client.get(link, { maxRedirects: 0 });
-  const signIn=()=>client.post("/api/auth/sign-in/email",{data:{email,password:pass}});
-  let response=await signIn();
-  if(response.status()===429){
-    const seconds=Number(response.headers()["x-retry-after"]??11);
-    await new Promise(resolve=>setTimeout(resolve,(seconds+1)*1000));
-    response=await signIn();
+  const signIn = () =>
+    client.post("/api/auth/sign-in/email", { data: { email, password: pass } });
+  let response = await signIn();
+  if (response.status() === 429) {
+    const seconds = Number(response.headers()["x-retry-after"] ?? 11);
+    await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
+    response = await signIn();
   }
-  expect(response.status()).toBe(200);  return { client, email, pass };
+  expect(response.status()).toBe(200);
+  return { client, email, pass };
 }
 test("verified accounts own private datasets and revocable snapshots", async () => {
   const a = await verified(),
@@ -133,16 +136,17 @@ test("password recovery revokes earlier sessions", async () => {
     ).ok(),
   ).toBeTruthy();
   expect((await a.client.get("/api/library")).status()).toBe(401);
-  const signIn=()=>a.client.post("/api/auth/sign-in/email",{data:{email:a.email,password:next}});
-  let loginResult=await signIn();
-  if(loginResult.status()===429){
-    const seconds=Number(loginResult.headers()["x-retry-after"]??11);
-    await new Promise(resolve=>setTimeout(resolve,(seconds+1)*1000));
-    loginResult=await signIn();
+  const signIn = () =>
+    a.client.post("/api/auth/sign-in/email", {
+      data: { email: a.email, password: next },
+    });
+  let loginResult = await signIn();
+  if (loginResult.status() === 429) {
+    const seconds = Number(loginResult.headers()["x-retry-after"] ?? 11);
+    await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
+    loginResult = await signIn();
   }
-  expect(loginResult.status()).toBe(200);  await a.client.post("/api/auth/delete-user", { data: { password: next } });
+  expect(loginResult.status()).toBe(200);
+  await a.client.post("/api/auth/delete-user", { data: { password: next } });
   await a.client.dispose();
 });
-
-
-
