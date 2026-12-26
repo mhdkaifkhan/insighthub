@@ -1,13 +1,15 @@
 # Delivery checkpoints
 
-| Milestone | Status | Verification gate |
+| Milestone | Status | Verified evidence and remaining work |
 |---|---|---|
-| A · shell and identity | In development | Browser, auth and schema checks |
-| B · data workflow | In development | Parser, transformation and statistical fixtures |
-| C · dashboards and SQL | Planned | Persistence, read-only query and exports |
-| D · AI, ML and sharing | Planned | Local inference, forecast holdout, share revocation |
-| E · quality | Planned | Build, accessibility, security and performance |
-| F · publication | Pending | Authorized public source and hosting |
-| G · production and academic documents | Pending | Verified live URL and production workflows |
+| A · shell and identity | Partial | Shell, local Better Auth and eight Supabase tables verified. Hosted credentials and live sessions pending. |
+| B · data workflow | Core verified | Five supported formats, reversible steps and statistics. Parquet and larger inputs remain outside scope of this release. |
+| C · dashboards and SQL | Core verified | Device reload, aggregate query and exports checked. Advanced sizing and additional SQL grammar remain limited. |
+| D · AI, ML and sharing | Partial | Forecast and deterministic calculations verified publicly. Snapshot isolation verified locally. See TEST_RESULTS for the GPU run. |
+| E · quality | Partial | Build, lint, types, audit, numerical checks and Playwright pass. Restore, hosted identity and extended performance work remain. |
+| F · publication | Partial | GitHub source published. Direct Vercel preview and production verified. Automatic Git integration and authenticated service configuration remain open. |
+| G · evidence and documents | Partial | Public guest release verified. Word opened and exported an eight-page synopsis and 38-page report. Hosted account verification pending. |
 
-Initial inspection found an empty workspace. The GitHub connector identifies the owner as mhdkaifkhan. No project deployment or database credentials were present in the process environment.
+## Resume point
+
+Use main tracking origin/main. Public site https://insighthub-mhdkaifkhan.vercel.app. Read DEPLOYMENT.md and KNOWN_LIMITATIONS.md first. The private academic files are in academic/ in the original workspace. Re-run the hosted checks after any credential or deployment change. Record results and refresh affected document sections.

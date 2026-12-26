@@ -14,3 +14,9 @@ next-env.d.ts
 
 public/engine/
 academic/
+# Keep additional captured evidence on the workstation.
+docs/screenshots/*.png
+!docs/screenshots/production-workspace.png
+!docs/screenshots/production-landing.png
+!docs/screenshots/mobile-studio.png
+!docs/screenshots/production-sql.png
