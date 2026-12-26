@@ -160,6 +160,55 @@ export async function importFile(file: File, sheet: string, encoding: string) {
   if (file.size > LIMIT.bytes) throw Error("Files must be 2 MiB or smaller.");
   const format = file.name.split(".").at(-1)?.toLowerCase() ?? "",
     bytes = await file.arrayBuffer();
+  if (format === "parquet") {
+    const { parquetMetadata, parquetReadObjects } = await import("hyparquet");
+    const metadata = parquetMetadata(bytes);
+    const fields = metadata.schema.slice(1),
+      columns = fields.map((f) => f.name),
+      n = Number(metadata.num_rows);
+    if (
+      !n ||
+      n < 0 ||
+      n > LIMIT.rows ||
+      !columns.length ||
+      columns.length > LIMIT.columns ||
+      n * columns.length > LIMIT.cells ||
+      fields.some(
+        (f) =>
+          f.num_children ||
+          f.repetition_type === "REPEATED" ||
+          ["__proto__", "constructor", "prototype"].includes(f.name),
+      ) ||
+      new Set(columns).size !== columns.length
+    )
+      throw Error("Choose a small flat Parquet table with unique fields.");
+    let total = 0,
+      count = 0;
+    for (const group of metadata.row_groups) {
+      count += Number(group.num_rows);
+      if (group.columns.length !== columns.length || group.num_rows < 0)
+        throw Error("Invalid row group.");
+      for (const chunk of group.columns) {
+        const size = Number(chunk.meta_data?.total_uncompressed_size);
+        if (chunk.file_path || !(size >= 0) || (total += size) > LIMIT.inflated)
+          throw Error("Unsupported or oversized Parquet column.");
+      }
+    }
+    if (count !== n) throw Error("Inconsistent Parquet row count.");
+    const data = await parquetReadObjects({ file: bytes, metadata });
+    const rows = data.map((row) =>
+      columns.map((key) => {
+        const value = row[key];
+        if (value instanceof Date) return value.toISOString();
+        if (typeof value === "bigint")
+          return Number.isSafeInteger(Number(value))
+            ? Number(value)
+            : String(value);
+        return scalar(value);
+      }),
+    );
+    return { sheets: [] as string[], table: validate({ columns, rows }) };
+  }
   if (format === "xlsx") {
     const book = await boundedWorkbook(bytes),
       ws = sheet ? book.getWorksheet(sheet) : book.worksheets[0];

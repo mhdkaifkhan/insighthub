@@ -8,6 +8,7 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { Pool } from "pg";
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { hash, verify, Algorithm } from "@node-rs/argon2";
 
@@ -57,10 +58,16 @@ export function platform() {
   const db = postgres
     ? new Pool({
         connectionString: process.env.DATABASE_URL,
+        ssl: process.env.SUPABASE_DB_CA
+          ? { ca: process.env.SUPABASE_DB_CA, rejectUnauthorized: true }
+          : undefined,
         max: 3,
         connectionTimeoutMillis: 5000,
-        statement_timeout: 5000,
-        options: "-c search_path=insighthub",
+        onConnect: async (client) => {
+          await client.query(
+            "SET search_path TO insighthub; SET statement_timeout TO 5000",
+          );
+        },
       })
     : new DatabaseSync(path.join(dir, "data.sqlite"));
   if (!postgres)
@@ -109,6 +116,34 @@ export function platform() {
     baseURL: origin,
     secret,
     database: db,
+    plugins: [
+      passkey({
+        rpID: new URL(origin).hostname,
+        rpName: "InsightHub",
+        origin: new URL(origin).origin,
+        authenticatorSelection: {
+          userVerification: "required",
+          residentKey: "required",
+        },
+        registration: {
+          requireSession: false,
+          resolveUser() {
+            const id = randomBytes(24).toString("hex");
+            return { id, name: "Workspace " + id.slice(0, 8) };
+          },
+          async afterVerification({ ctx, user }) {
+            if (!/^[a-f0-9]{48}$/.test(user.id) || !ctx.body.createSession)
+              throw Error("New accounts only");
+            const account = await ctx.context.internalAdapter.createUser({
+              name: user.name,
+              email: user.id + "@passkey.invalid",
+              emailVerified: false,
+            });
+            return { userId: account.id };
+          },
+        },
+      }),
+    ],
     trustedOrigins: [origin],
     logger: { disabled: true },
     telemetry: { enabled: false },

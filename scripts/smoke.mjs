@@ -1,4 +1,5 @@
 import { chromium } from "@playwright/test";
+import { parquetWriteBuffer } from "hyparquet-writer";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 const origin = new URL(process.argv[2]).origin;
@@ -17,7 +18,11 @@ page.on("requestfailed", (r) => {
 });
 const shot = async (name) =>
   page.screenshot({
-    path: "docs/screenshots/production-" + name + ".png",
+    path:
+      (process.env.SHOT_DIR || "docs/screenshots") +
+      "/production-" +
+      name +
+      ".png",
     fullPage: true,
   });
 try {
@@ -55,6 +60,15 @@ try {
       console.log(await page.getByText(/holdout MAE/).textContent());
     }
     if (route === "assistant") {
+      await page.locator("textarea").fill("How many values are missing?");
+      await page.getByText("Ask local model", { exact: true }).click();
+      console.log(
+        "CPU inference",
+        await page
+          .getByText(/missing cells in/)
+          .first()
+          .textContent(),
+      );
       await page
         .getByRole("button", { name: "Calculate", exact: true })
         .click();
@@ -83,13 +97,18 @@ try {
     console.log(route, "OK");
   }
   await page.goto(origin + "/studio/import");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "example.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("Item,Value\nA,0\nB,10\nB,10"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "example.parquet",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(
+      parquetWriteBuffer({
+        columnData: [
+          { name: "Item", data: ["A", "B", "B"] },
+          { name: "Value", data: [0, 10, 10] },
+        ],
+      }),
+    ),
+  });
   await page.getByRole("button", { name: "Add to library" }).waitFor();
   await shot("import");
   await page.getByRole("button", { name: "Add to library" }).click();

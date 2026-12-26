@@ -33,6 +33,26 @@ export default function Page() {
       history.replaceState(null, "", "/account");
     }
   }, []);
+  async function authenticateDevice(register: boolean) {
+    setBusy(true);
+    setMsg("");
+    try {
+      const { createAuthClient } = await import("better-auth/client");
+      const { passkeyClient } = await import("@better-auth/passkey/client");
+      const client = createAuthClient({ plugins: [passkeyClient()] });
+      const result = register
+        ? await client.passkey.addPasskey({ createSession: true })
+        : await client.signIn.passkey();
+      if (result.error || !(await api("/api/account")).user) throw Error();
+      router.push("/studio");
+    } catch {
+      setMsg(
+        "Passkey request failed or was cancelled. Check device support and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -100,6 +120,29 @@ export default function Page() {
           </>
         ) : (
           <>
+            {account.available && mode === "Sign in" && (
+              <>
+                <button
+                  className="btn primary"
+                  disabled={busy}
+                  onClick={() => authenticateDevice(false)}
+                >
+                  Sign in with a passkey
+                </button>
+                <button
+                  className="btn outline"
+                  disabled={busy}
+                  onClick={() => authenticateDevice(true)}
+                >
+                  Create a passkey account
+                </button>
+                <p className="muted">
+                  Each new passkey creates a separate workspace. Keep your
+                  passkey synced or backed up. Lost passkeys cannot be reset by
+                  email.
+                </p>
+              </>
+            )}
             {account.google && (
               <button
                 className="btn outline"

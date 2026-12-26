@@ -4,16 +4,26 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   use: {
-    baseURL: "http://localhost:3137",
+    baseURL:
+      process.env.LIVE_PASSKEY_TEST === "1"
+        ? "https://insighthub-mhdkaifkhan.vercel.app"
+        : "http://localhost:3137",
     browserName: "chromium",
     channel: process.platform === "win32" ? "msedge" : undefined,
     viewport: { width: 1440, height: 1000 },
     trace: "off",
   },
-  webServer: {
-    command: "node scripts/test-server.mjs",
-    url: "http://localhost:3137/api/health",
-    reuseExistingServer: false,
-    timeout: 90000,
-  },
+  testMatch:
+    process.env.LIVE_PASSKEY_TEST === "1"
+      ? "**/passkey.spec.ts"
+      : "**/*.spec.ts",
+  webServer:
+    process.env.LIVE_PASSKEY_TEST === "1"
+      ? undefined
+      : {
+          command: "node scripts/test-server.mjs",
+          url: "http://localhost:3137/api/health",
+          reuseExistingServer: false,
+          timeout: 90000,
+        },
 });

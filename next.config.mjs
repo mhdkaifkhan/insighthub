@@ -2,7 +2,7 @@ const prod = process.env.NODE_ENV === "production";
 export default {
   devIndicators: false,
   poweredByHeader: false,
-  serverExternalPackages: ["better-auth", "@node-rs/argon2", "pg"],
+  serverExternalPackages: ["@better-auth/passkey", "better-auth", "@node-rs/argon2", "pg"],
   experimental: { cpus: 2 },
   webpack(config, { isServer }) {
     config.resolve.alias["exceljs$"] = "exceljs/dist/exceljs.min.js";

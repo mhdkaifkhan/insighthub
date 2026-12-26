@@ -15,7 +15,9 @@ export async function GET(req: Request) {
         user = {
           id: session.user.id,
           name: session.user.name,
-          email: session.user.email,
+          email: session.user.email.endsWith("@passkey.invalid")
+            ? "Passkey account"
+            : session.user.email,
           admin: session.user.id === process.env.ADMIN_USER_ID,
         };
     }

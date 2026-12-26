@@ -1,3 +1,4 @@
+import { metadataCache } from "@/lib/cache";
 import { z } from "zod";
 import { available, platform, origin } from "@/server/platform.mjs";
 import { materialize, operations, validate, type Dataset } from "@/lib/data";
@@ -46,7 +47,18 @@ async function handle(req: Request) {
   if (!available) return reply({ error: "Account services unavailable." }, 503);
   const { query, auth } = platform();
   const session = await auth.api.getSession({ headers: req.headers });
-  if (!session?.user.emailVerified)
+  if (
+    !session ||
+    (!session.user.emailVerified &&
+      !(
+        session.user.email.endsWith("@passkey.invalid") &&
+        (
+          await query('SELECT 1 FROM passkey WHERE "userId"=? LIMIT 1', [
+            session.user.id,
+          ] as never[])
+        ).length
+      ))
+  )
     return reply({ error: "A verified account is required." }, 401);
   const owner = session.user.id,
     params = new URL(req.url).searchParams;
@@ -76,11 +88,16 @@ async function handle(req: Request) {
       0,
       Math.min(10000, Number(params.get("offset")) || 0),
     );
-    return reply({
-      datasets: await sql(
+    const cached = offset === 0 ? await metadataCache(owner, "GET") : undefined;
+    const datasets =
+      cached ??
+      (await sql(
         "SELECT id,name,updated,version FROM ih_dataset WHERE owner=? ORDER BY updated DESC LIMIT 25 OFFSET ?",
         [owner, Math.floor(offset)],
-      ),
+      ));
+    if (!cached && offset === 0) await metadataCache(owner, "SET", datasets);
+    return reply({
+      datasets,
       shares: await sql(
         "SELECT token,created FROM ih_share WHERE owner=? ORDER BY created DESC LIMIT 50",
         [owner],
@@ -136,6 +153,7 @@ async function handle(req: Request) {
           "INSERT INTO ih_dataset(id,owner,name,body,updated) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM ih_dataset WHERE owner=?)<20 RETURNING version",
           [id, owner, d.name, JSON.stringify(d), now, owner],
         );
+    if (rows.length) await metadataCache(owner, "DEL");
     return rows.length
       ? reply({ id, version: rows[0].version })
       : reply({ error: "Version conflict or library limit reached." }, 409);
@@ -173,6 +191,7 @@ async function handle(req: Request) {
           "DELETE FROM ih_dataset WHERE owner=? AND id=? RETURNING id",
           [owner, input.id],
         );
+  if (rows.length && input.op === "delete") await metadataCache(owner, "DEL");
   return rows.length
     ? reply({ ok: true })
     : reply({ error: "Item unavailable." }, 404);

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { classify } from "@/lib/intent";
 import { profile, fmt } from "@/lib/data";
 import { usePreference } from "@/lib/store";
 import { Columns, Field, Notice } from "./Common";
@@ -59,7 +60,7 @@ export default function Assistant({ d, t, scope }: ViewProps) {
           setStatus(
             ok
               ? "Compatible WebGPU adapter detected."
-              : "This device has no compatible WebGPU adapter. Use the calculation tools below.",
+              : "This device has no compatible WebGPU adapter. The CPU model is ready.",
           );
         }
       } catch {
@@ -183,7 +184,23 @@ export default function Assistant({ d, t, scope }: ViewProps) {
     }
   }
   async function ask() {
-    if (!engine.current || !question.trim()) return;
+    if (!question.trim()) return;
+    if (!engine.current || !active) {
+      const intent = classify(question);
+      save(
+        [
+          ...history,
+          {
+            q: question,
+            a: intent
+              ? answer(intent)
+              : "Please ask about a summary, missing values, distribution, charts, SQL or a report.",
+          },
+        ].slice(-30),
+      );
+      setQuestion("");
+      return;
+    }
     setBusy(true);
     try {
       const output = await bounded(
@@ -232,13 +249,16 @@ export default function Assistant({ d, t, scope }: ViewProps) {
     <>
       <section className="panel stack">
         <div className="panelhead">
-          <h2>Local language model</h2>
-          <span className="badge">WebLLM</span>
+          <h2>Ask about your data</h2>
+          <span className="badge">
+            {active ? "WebLLM" : "Local CPU classifier"}
+          </span>
         </div>
         <p>
-          Qwen2.5 0.5B Instruct runs on this device. The first load downloads
-          roughly 300 MB plus runtime files. The model selects a calculation for
-          the field you choose.
+          Ask for statistics, missing values, frequencies, a chart suggestion,
+          SQL or a report. A local classifier selects the calculation. Optional
+          Qwen2.5 0.5B Instruct downloads roughly 300 MB plus runtime files. The
+          model selects a calculation for the field you choose.
         </p>
         <Notice>{status}</Notice>
         {!active && supported && (
@@ -252,24 +272,22 @@ export default function Assistant({ d, t, scope }: ViewProps) {
           value={col}
           onChange={setCol}
         />
-        {active && (
-          <>
-            <Field label="Ask about your dataset">
-              <textarea
-                value={question}
-                maxLength={600}
-                onChange={(e) => setQuestion(e.target.value)}
-              />
-            </Field>
-            <button
-              className="btn primary"
-              disabled={!question.trim() || busy}
-              onClick={ask}
-            >
-              Ask local model
-            </button>
-          </>
-        )}
+        <>
+          <Field label="Ask about your dataset">
+            <textarea
+              value={question}
+              maxLength={600}
+              onChange={(e) => setQuestion(e.target.value)}
+            />
+          </Field>
+          <button
+            className="btn primary"
+            disabled={!question.trim() || busy}
+            onClick={ask}
+          >
+            Ask local model
+          </button>
+        </>
       </section>
       <section className="panel">
         <h2>Calculation tools</h2>

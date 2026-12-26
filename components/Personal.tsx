@@ -642,7 +642,7 @@ export function Help() {
       {[
         [
           "Import and inspect",
-          "Choose a CSV, TSV, XLSX, JSON array, or newline-delimited JSON file in Import studio. Choose its encoding or worksheet, review the preview, then add it to the library. Files can contain up to 10,000 rows, 80 columns and 160,000 cells within 2 MiB.",
+          "Choose a CSV, TSV, XLSX, flat Parquet, JSON array, or newline-delimited JSON file in Import studio. Choose its encoding or worksheet, review the preview, then add it to the library. Files can contain up to 10,000 rows, 80 columns and 160,000 cells within 2 MiB.",
         ],
         [
           "Clean a working copy",

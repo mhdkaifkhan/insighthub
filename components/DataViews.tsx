@@ -75,7 +75,7 @@ export function ImportStudio({
         >
           <FileUp size={34} strokeWidth={1.4} />
           <h2>Drop a dataset here</h2>
-          <p className="muted">CSV, TSV, XLSX, JSON or NDJSON · up to 2 MiB</p>
+          <p className="muted">CSV, TSV, XLSX, JSON, NDJSON or Parquet · up to 2 MiB</p>
           <label
             className="btn primary"
             tabIndex={0}
@@ -89,7 +89,7 @@ export function ImportStudio({
               className="sr"
               id="sourcefile"
               type="file"
-              accept=".csv,.tsv,.json,.ndjson,.jsonl,.xlsx"
+              accept=".csv,.tsv,.json,.ndjson,.jsonl,.xlsx,.parquet"
               onChange={(e) => choose(e.target.files?.[0])}
             />
           </label>
