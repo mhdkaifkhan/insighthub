@@ -9,6 +9,7 @@ flowchart LR
   IDB --> Analytics --> Charts
   Analytics --> SQL[Disposable SQLite WASM worker]
   Analytics --> Reports
+  Question --> CPU[Naive Bayes] --> Intent
   Question --> WebLLM --> Intent[Allowed intent] --> Analytics
   IDB -->|Explicit save| API[Next.js API]
   API --> Auth[Better Auth]

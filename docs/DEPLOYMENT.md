@@ -1,6 +1,6 @@
 # Deployment and maintenance
 
-The public guest application is hosted on [Vercel](https://insighthub-mhdkaifkhan.vercel.app). Its project is insighthub-mhdkaifkhan in Kaif's projects, on Hobby, using Node 24 and Mumbai functions. The initial application was deployed from scanned source files. Vercel returned no_github_account_connected for Git deploys. Connect the owner's GitHub identity in Vercel, then link the existing project to mhdkaifkhan/insighthub and main. Check the first preview and required repository permissions before relying on push deployment.
+The public application is hosted on [Vercel](https://insighthub-mhdkaifkhan.vercel.app). Its project is insighthub-mhdkaifkhan in Kaif's projects, on Hobby, using Node 24 and Mumbai functions. The initial application was deployed from scanned source files. Vercel returned no_github_account_connected for Git deploys. Connect the owner's GitHub identity in Vercel, then link the existing project to mhdkaifkhan/insighthub and main. Check the first preview and required repository permissions before relying on push deployment.
 
 ## Server configuration
 
@@ -16,7 +16,11 @@ Use protected Vercel settings. Keep independent values per environment. Never pu
 | ADMIN_USER_ID | Optional verified account ID for aggregate counts |
 | INSIGHTHUB_LOCAL, INSIGHTHUB_TEST_MAIL | Unset on hosted deployments. Used only in isolated localhost testing. |
 
-Supabase project InsightHub was provisioned separately in Mumbai. The private schema contains five identity and three application tables. A private bucket exists, but the active storage path saves validated copies to PostgreSQL. Direct PostgreSQL access is server-only. Confirm that the connection endpoint supports startup options and search_path. Never expose the schema through browser role grants. The database URL must be supplied securely by the operator. Verify the selected role and TLS locally against a nonproduction database before switching on hosted account features.
+The Mumbai Supabase project uses six identity and three application tables. The server connects using a restricted role through the session pooler with the published Supabase root CA in SUPABASE_DB_CA. Use separate migration credentials and keep direct browser grants disabled. The private bucket is reserved. Validated documents live in PostgreSQL.
+
+The production Upstash Free instance uses UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Only library listing metadata is cached for 20 seconds per user. Writes invalidate the listing. Cache failures may leave stale names temporarily. Session checks, data reads and public links always use PostgreSQL.
+
+Run the production smoke script with the public origin. Set LIVE_PASSKEY_TEST=1 only for the hosted Playwright passkey test. This limits the suite to two synthetic users, which it deletes in cleanup. Verify the returned cleanup statuses and new fixture counts. Keep the default test suite on localhost.
 
 ## Release checklist
 

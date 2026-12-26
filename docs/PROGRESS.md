@@ -2,13 +2,13 @@
 
 | Milestone | Status | Verified evidence and remaining work |
 |---|---|---|
-| A · shell and identity | Partial | Shell, local Better Auth and eight Supabase tables verified. Hosted credentials and live sessions pending. |
-| B · data workflow | Core verified | Five supported formats, reversible steps and statistics. Parquet and larger inputs remain outside scope of this release. |
+| A · shell and identity | Partial | Live passkeys and nine private tables verified. Google and mail settings pending. |
+| B · data workflow | Verified | Six formats including flat Parquet. Larger or nested inputs remain limited. |
 | C · dashboards and SQL | Core verified | Device reload, aggregate query and exports checked. Advanced sizing and additional SQL grammar remain limited. |
-| D · AI, ML and sharing | Partial | Forecast and deterministic calculations verified publicly. Snapshot isolation verified locally. See TEST_RESULTS for the GPU run. |
-| E · quality | Partial | Build, lint, types, audit, numerical checks and Playwright pass. Restore, hosted identity and extended performance work remain. |
-| F · publication | Partial | GitHub source published. Direct Vercel preview and production verified. Automatic Git integration and authenticated service configuration remain open. |
-| G · evidence and documents | Partial | Public guest release verified. Word opened and exported an eight-page synopsis and 38-page report. Hosted account verification pending. |
+| D · AI, ML and sharing | Partial | Verified CPU inference, Redis hits, live access isolation and snapshot revocation. Optional WebGPU generation failed. |
+| E · quality | Partial | 38 unit and six browser scenarios passed locally. Two production accounts passed isolation and deletion. Restore testing pending. |
+| F · publication | Partial | GitHub publication and direct Vercel release verified. Owner Git integration pending. |
+| G · evidence and documents | Verified | Private Word and PDF files refreshed with live results. |
 
 ## Resume point
 
