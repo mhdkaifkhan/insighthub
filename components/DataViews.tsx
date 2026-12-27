@@ -116,6 +116,9 @@ export function ImportStudio({
           <Field label="Text encoding">
             <select
               value={encoding}
+              disabled={
+                !!file && !/\.(?:csv|tsv|jsonl?|ndjson)$/i.test(file.name)
+              }
               onChange={(e) => setEncoding(e.target.value)}
             >
               {["utf-8", "utf-16le", "utf-16be", "windows-1252"].map((x) => (
@@ -126,6 +129,7 @@ export function ImportStudio({
           {sheets.length > 0 && (
             <Field label="Worksheet">
               <select
+                aria-label="Worksheet"
                 value={sheet || sheets[0]}
                 onChange={(e) => setSheet(e.target.value)}
               >

@@ -89,6 +89,7 @@ test("verified accounts own private datasets and revocable snapshots", async () 
   ).toBe(403);
   const shared = await post(a.client, {
     op: "share",
+    version: 1,
     id,
     title: "Count preview",
     col: 0,

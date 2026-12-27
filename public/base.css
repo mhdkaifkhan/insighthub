@@ -15,15 +15,113 @@ html {
   color-scheme: light;
 }
 html[data-theme="dark"] {
-  --paper: #1a211e;
-  --card: #222b26;
-  --ink: #f4f2e9;
-  --muted: #b2beb2;
-  --border: #455146;
-  --soft: #2c3831;
+  --paper: #090909;
+  --card: #111111;
+  --soft: #171717;
+  --border: #262626;
+  --ink: #f5f5f5;
+  --muted: #a1a1aa;
   --orange: #ff956c;
-  --green: #b5ceb7;
+  --green: #e4e4e7;
   color-scheme: dark;
+}
+[data-theme="dark"] .sidebar {
+  background: #0d0d0d;
+}
+[data-theme="dark"] :is(.terrain, .hero-small, .toast) {
+  background: #171717;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+[data-theme="dark"] :is(.plate-top, .terrain figcaption, .hero-small p) {
+  color: #bdbdc4;
+  border-color: var(--border);
+}
+[data-theme="dark"] .dark {
+  background: #ededed;
+  color: #111;
+}
+[data-theme="dark"] :is(input, select, textarea, .iconbtn, .outline) {
+  border-color: #52525b;
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: #ff956c;
+}
+[data-theme="dark"] .navitem.active {
+  background: #262626;
+  color: var(--orange);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wrap.policy {
+  max-width: 760px;
+}
+.policy main {
+  padding: clamp(24px, 5vw, 60px) 0;
+  overflow-wrap: anywhere;
+}
+.policy h1 {
+  font:
+    normal clamp(34px, 6vw, 56px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.policy h2 {
+  font-size: 19px;
+  margin: 1.75em 0 0.35em;
+}
+.policy p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.72;
+  margin: 0 0 1em;
+}
+.policy a:not(.brand),
+.footer nav a,
+.authcard .prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+progress {
+  accent-color: var(--orange);
+  width: 90px;
+}
+@media (max-width: 480px) {
+  .sitebar .sitebarinner,
+  .header-actions {
+    gap: 6px;
+  }
+  .sitebar .btn {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .sitebar .brand {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .header-actions .btn svg {
+    display: none;
+  }
+  .authcard .btn,
+  .panel .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .toolbarselect {
+    min-width: 0;
+  }
+}
+@media (max-width: 365px) {
+  .sitebarinner .brand svg {
+    display: none;
+  }
+  .sitebar .textlink {
+    font-size: 12px;
+  }
 }
 body {
   margin: 0;

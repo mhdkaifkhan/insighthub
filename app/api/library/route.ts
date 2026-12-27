@@ -161,12 +161,20 @@ async function handle(req: Request) {
   if (!input.id) throw Error("id");
   if (input.op === "share") {
     const row = (
-      await sql("SELECT body FROM ih_dataset WHERE owner=? AND id=?", [
+      await sql("SELECT body,version FROM ih_dataset WHERE owner=? AND id=?", [
         owner,
         input.id,
       ])
     )[0];
     if (!row) return reply({ error: "Dataset unavailable." }, 404);
+    if (input.version !== row.version)
+      return reply(
+        {
+          error:
+            "The private copy changed. Select it again and review the latest snapshot.",
+        },
+        409,
+      );
     const summary = snapshot(
         materialize(JSON.parse(row.body)),
         input.col ?? -1,

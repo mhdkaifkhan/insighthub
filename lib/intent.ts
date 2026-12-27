@@ -1,9 +1,13 @@
 // Multinomial Naive Bayes. Each class has the same prior.
 const examples = {
+  trend:
+    "trend change growth rising falling increasing decreasing direction evolution time",
+  correlation:
+    "correlation correlate correlated relationship association pearson related",
   summary:
     "summary summarize describe overview statistics stats average mean median range minimum maximum min max typical distinct unique mode",
   missing:
-    "missing missingness empty blanks blank holes gaps nulls null incomplete absent unavailable completeness filled count missing",
+    "missing missingness empty blanks blank holes gaps nulls null incomplete absent unavailable completeness filled missing",
   distribution:
     "distribution frequencies frequency common frequent popular counts breakdown proportions histogram top repeated categories spread skew",
   chart:
@@ -29,6 +33,12 @@ const model = Object.entries(examples).map(([label, s]) => {
   return { label: label as Intent, weights };
 });
 export function classify(question: string) {
+  if (
+    /\b(cause|caused|causation|why|predict|tomorrow|forecast|recommend stocks)\b/i.test(
+      question,
+    )
+  )
+    return null;
   const x = tokens(question).filter((w) => vocabulary.has(w));
   const scores = model
     .map(({ label, weights }) => ({

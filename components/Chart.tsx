@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as ec from "echarts/core";
 import {
   BarChart,
@@ -101,6 +101,8 @@ export function chartData(t: Table, s: Spec) {
       options: {},
     };
   if (["Line", "Area", "Bar"].includes(kind)) {
+    if (groups.size > 24)
+      title += px.type === "Date" ? " · first 24 periods" : " · top 24 groups";
     series = {
       type: kind === "Bar" ? "bar" : "line",
       data: values,
@@ -114,6 +116,8 @@ export function chartData(t: Table, s: Spec) {
     const all = [...groups];
     if (all.some((p) => p[1] < 0))
       throw Error("Part-to-whole charts require nonnegative totals.");
+    if (!all.some((p) => p[1] > 0))
+      throw Error("Part-to-whole charts need a positive total.");
     const top = sorted.slice(0, 6);
     if (all.length > 6)
       top.push([
@@ -219,16 +223,18 @@ export function chartData(t: Table, s: Spec) {
 export default function Chart({ table, spec }: { table: Table; spec: Spec }) {
   const ref = useRef<HTMLDivElement>(null),
     instance = useRef<ec.EChartsType | null>(null);
-  let title = "",
-    value: number | null = null,
-    error = "";
-  try {
-    const result = chartData(table, spec);
-    title = result.title;
-    value = result.value;
-  } catch (e) {
-    error = (e as Error).message;
-  }
+  const { title, value, error, options } = useMemo(() => {
+    try {
+      return { ...chartData(table, spec), error: "" };
+    } catch (e) {
+      return {
+        title: "",
+        value: null,
+        error: (e as Error).message,
+        options: {},
+      };
+    }
+  }, [table, spec]);
   useEffect(() => {
     if (!ref.current || error || spec.kind === "KPI" || !table.rows.length)
       return;
@@ -238,10 +244,7 @@ export default function Chart({ table, spec }: { table: Table; spec: Spec }) {
       const css = getComputedStyle(document.documentElement),
         color = css.getPropertyValue("--muted").trim(),
         border = css.getPropertyValue("--border").trim();
-      const opts = chartData(table, spec).options as Record<
-        string,
-        Record<string, unknown>
-      >;
+      const opts = options as Record<string, Record<string, unknown>>;
       const axis = (a: Record<string, unknown>) => ({
         ...a,
         axisLabel: {
@@ -264,7 +267,19 @@ export default function Chart({ table, spec }: { table: Table; spec: Spec }) {
           color: colors,
           textStyle: { color },
           aria: { enabled: true },
-          tooltip: { trigger: "item", renderMode: "richText" },
+          tooltip: {
+            trigger: "item",
+            renderMode: "richText",
+            confine: true,
+            backgroundColor: css.getPropertyValue("--card").trim(),
+            borderColor: border,
+            textStyle: { color: css.getPropertyValue("--ink").trim() },
+          },
+          legend: {
+            ...(opts.legend ?? {}),
+            show: !!opts.legend,
+            textStyle: { color },
+          },
           grid: { left: 6, right: 12, top: 18, bottom: 18, containLabel: true },
         },
         true,
@@ -284,7 +299,7 @@ export default function Chart({ table, spec }: { table: Table; spec: Spec }) {
       chart.dispose();
       instance.current = null;
     };
-  }, [table, spec, error]);
+  }, [table, spec, error, options]);
   return (
     <>
       <div className="panelhead">

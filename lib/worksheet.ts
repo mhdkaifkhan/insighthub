@@ -86,7 +86,11 @@ function sharedStrings(files: Files) {
         }
       },
       (s) => {
-        if (text) value += s;
+        if (text) {
+          value += s;
+          if (value.length > 32767)
+            throw Error("Shared string exceeds Excel limits.");
+        }
       },
     );
   return result;

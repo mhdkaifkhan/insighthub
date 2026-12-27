@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Brand } from "@/components/Brand";
 import { Field, Notice } from "@/components/Common";
 import { api, type Account } from "@/lib/store";
@@ -101,6 +102,7 @@ export default function Page() {
       <header className="sitebar">
         <div className="wrap sitebarinner">
           <Brand />
+          <ThemeSwitch />
           <Link className="textlink" href="/studio">
             Guest workspace ↗
           </Link>

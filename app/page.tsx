@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumnIncreasing,
   LockKeyhole,
 } from "lucide-react";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Brand } from "@/components/Brand";
 import { Terrain } from "@/components/Terrain";
 import { sample } from "@/lib/sample";
@@ -23,13 +24,19 @@ export default function Home() {
           <nav aria-label="Main">
             <a href="#workflow">Workflow</a>
             <Link href="/studio/help">Field guide</Link>
-            <a className="external" href="https://github.com/mhdkaifkhan">
+            <a
+              className="external"
+              href="https://github.com/mhdkaifkhan/insighthub"
+            >
               GitHub <ArrowUpRight size={14} />
             </a>
           </nav>
-          <Link className="btn dark" href="/studio">
-            Open workspace <ArrowUpRight size={16} />
-          </Link>
+          <div className="header-actions">
+            <ThemeSwitch />
+            <Link className="btn dark" href="/studio">
+              Open workspace <ArrowUpRight size={16} />
+            </Link>
+          </div>
         </div>
       </header>
       <main id="main" className="wrap landing">

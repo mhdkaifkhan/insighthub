@@ -74,6 +74,17 @@ export function parseText(text: string, format: string): Table {
     rows: raw.map((r) => r.map((v) => (v === "" ? null : v))),
   });
 }
+// The raw deflate stream does not check ZIP CRC values.
+const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
+  let v = i;
+  for (let bit = 0; bit < 8; bit++) v = (v >>> 1) ^ (v & 1 ? 0xedb88320 : 0);
+  return v;
+});
+function crc32(input: Uint8Array) {
+  let crc = 0xffffffff;
+  for (const byte of input) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+  return (crc ^ 0xffffffff) >>> 0;
+}
 // Never extract onto disk. Validate each declared and actual expanded size.
 export async function boundedWorkbook(bytes: ArrayBuffer) {
   const data = new DataView(bytes),
@@ -88,7 +99,8 @@ export async function boundedWorkbook(bytes: ArrayBuffer) {
   for (let i = 0; i < entries; i++) {
     if (data.getUint32(pos, true) !== 0x02014b50)
       throw Error("Invalid archive index.");
-    const method = data.getUint16(pos + 10, true),
+    const checksum = data.getUint32(pos + 16, true),
+      method = data.getUint16(pos + 10, true),
       size = data.getUint32(pos + 20, true),
       length = data.getUint32(pos + 24, true),
       n = data.getUint16(pos + 28, true),
@@ -111,6 +123,12 @@ export async function boundedWorkbook(bytes: ArrayBuffer) {
       ![0, 8].includes(method)
     )
       throw Error("Unsupported archive entry or expanded workbook size.");
+    if (
+      local + 30 > end ||
+      data.getUint32(local, true) !== 0x04034b50 ||
+      (data.getUint16(local + 6, true) & 1) !== 0
+    )
+      throw Error("Invalid or encrypted workbook entry.");
     const start =
       local +
       30 +
@@ -136,6 +154,8 @@ export async function boundedWorkbook(bytes: ArrayBuffer) {
       offset += value.length;
     }
     if (offset !== length) throw Error("Truncated archive entry.");
+    if (crc32(out) !== checksum)
+      throw Error("Corrupt workbook entry. Export the workbook again.");
     const xml = new TextDecoder().decode(out);
     if (/<!DOCTYPE|<!ENTITY/i.test(xml))
       throw Error("External XML declarations are unsupported.");

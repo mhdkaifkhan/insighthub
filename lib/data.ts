@@ -182,7 +182,8 @@ export function correlation(t: Table, a: number, b: number) {
     yy += (y - my) ** 2;
     xy += (x - mx) * (y - my);
   }
-  return xx && yy ? xy / Math.sqrt(xx * yy) : null;
+  const r = xy / Math.sqrt(xx * yy);
+  return Number.isFinite(r) ? Math.max(-1, Math.min(1, r)) : null;
 }
 export function transform(t: Table, step: Step): Table {
   const { col, op, value, replacement } = step;
@@ -269,7 +270,6 @@ export function csv(t: Table) {
   };
   return [t.columns, ...t.rows].map((r) => r.map(field).join(",")).join("\r\n");
 }
+const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 export const fmt = (n: number | null | undefined) =>
-  n == null
-    ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
+  n == null || !Number.isFinite(n) ? "—" : formatter.format(n);

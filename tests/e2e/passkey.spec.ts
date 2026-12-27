@@ -36,6 +36,13 @@ test("passkey sign-in, private copies, isolation, snapshot revocation and deleti
       const user = await profile();
       expect(user.email).toBe("Passkey account");
       if (!i) {
+        await page.reload();
+        expect((await profile()).id).toBe(user.id);
+        const previous = await browser.newContext({
+          baseURL: origin,
+          storageState: await ctx.storageState(),
+        });
+        expect((await previous.request.get("/api/library")).status()).toBe(200);
         expect(
           (
             await ctx.request.post("/api/auth/sign-out", {
@@ -45,6 +52,8 @@ test("passkey sign-in, private copies, isolation, snapshot revocation and deleti
           ).ok(),
         ).toBe(true);
         expect(await profile()).toBeNull();
+        expect((await previous.request.get("/api/library")).status()).toBe(401);
+        await previous.close();
         await page.goto("/account");
         await page.getByText("Sign in with a passkey", { exact: true }).click();
         await page.waitForURL("**/studio", { timeout: 20000 });
@@ -86,8 +95,25 @@ test("passkey sign-in, private copies, isolation, snapshot revocation and deleti
     expect((await post({ ...payload, id, version: 1 })).status()).toBe(200);
     expect((await post({ ...payload, id, version: 1 })).status()).toBe(409);
     expect((await list())[0].version).toBe(2);
+    expect(
+      (
+        await post({
+          op: "share",
+          id,
+          version: 1,
+          col: 0,
+          title: "Stale review",
+        })
+      ).status(),
+    ).toBe(409);
     const { token } = await (
-      await post({ op: "share", id, col: 0, title: "Aggregate test" })
+      await post({
+        op: "share",
+        id,
+        version: 2,
+        col: 0,
+        title: "Aggregate test",
+      })
     ).json();
     const view = await request.get("/shared/" + token);
     expect(view.status()).toBe(200);

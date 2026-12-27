@@ -1,7 +1,12 @@
 import { type Table, number, isoDate, profile } from "./data";
 export function anomalies(t: Table, col: number, factor = 1.5) {
-  const s = profile(t, col).stats;
-  if (!s || t.rows.length < 4 || !Number.isFinite(factor) || factor <= 0)
+  const { stats: s, missing } = profile(t, col);
+  if (
+    !s ||
+    t.rows.length - missing < 4 ||
+    !Number.isFinite(factor) ||
+    factor <= 0
+  )
     throw Error(
       "Use a numeric field with at least four observations and a positive fence.",
     );

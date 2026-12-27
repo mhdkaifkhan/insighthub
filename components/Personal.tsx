@@ -129,11 +129,16 @@ export function Library({
               className="btn outline"
               onClick={() =>
                 run(async () => {
-                  await api("/api/library", {
+                  const payload = {
                     op: "save",
                     name: d.name,
                     data: { original: d.original, steps: d.steps },
-                  });
+                  };
+                  if (new Blob([JSON.stringify(payload)]).size > 3000000)
+                    throw Error(
+                      "This copy exceeds the 3 MB account limit. It remains on this device.",
+                    );
+                  await api("/api/library", payload);
                   await refresh();
                   notify("Private copy saved.");
                 })
@@ -170,6 +175,13 @@ export function Library({
                       const r = await api(
                         "/api/library?id=" + encodeURIComponent(x.id),
                       );
+                      if (
+                        datasets.some((ds) => ds.id === x.id) &&
+                        !confirm(
+                          "Replace this device copy and its local edits with the saved version?",
+                        )
+                      )
+                        return;
                       await save({ ...r.dataset, id: x.id });
                       notify("Private copy opened on this device.");
                     })
@@ -205,6 +217,7 @@ export function Library({
 export function Sharing({ account, notify }: ViewProps) {
   const { cloud, refresh, error } = useCloud(account);
   const [selected, setSelected] = useState(""),
+    [version, setVersion] = useState(0),
     [record, setRecord] = useState<Dataset | null>(null),
     [title, setTitle] = useState(""),
     [col, setCol] = useState(0),
@@ -220,6 +233,7 @@ export function Sharing({ account, notify }: ViewProps) {
         .then(async (r) => {
           const { materialize } = await import("@/lib/data");
           if (live) {
+            setVersion(r.version);
             setRecord(r.dataset);
             setTable(materialize(r.dataset));
             setTitle(r.dataset.name);
@@ -313,6 +327,7 @@ export function Sharing({ account, notify }: ViewProps) {
                         try {
                           await api("/api/library", {
                             op: "share",
+                            version,
                             id: selected,
                             title,
                             col,

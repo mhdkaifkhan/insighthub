@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { get, update } from "idb-keyval";
 import {
   Menu,
-  SunMoon,
   ChevronRight,
   UserRound,
   Upload,
@@ -13,6 +12,7 @@ import {
   Layers3,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { Brand } from "./Brand";
 import { sections, pages, href } from "@/lib/navigation";
 import { sample } from "@/lib/sample";
@@ -80,6 +80,20 @@ export function Studio({ page }: { page: string }) {
     [menu, setMenu] = useState(false),
     [notice, setNotice] = useState("");
   const router = useRouter();
+  useEffect(() => {
+    if (!menu) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenu(false);
+        document.querySelector<HTMLButtonElement>(".mobiletoggle")?.focus();
+      }
+    }
+    document.addEventListener("keydown", close);
+    document
+      .querySelector<HTMLAnchorElement>(".sidebar a[aria-current]")
+      ?.focus();
+    return () => document.removeEventListener("keydown", close);
+  }, [menu]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   function notify(s: string) {
     setNotice(s);
@@ -154,7 +168,7 @@ export function Studio({ page }: { page: string }) {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className={"sidebar " + (menu ? "shown" : "")}>
+      <aside id="studio-nav" className={"sidebar " + (menu ? "shown" : "")}>
         <Brand />
         <nav aria-label="Studio navigation">
           {sections.map((g) => (
@@ -185,6 +199,7 @@ export function Studio({ page }: { page: string }) {
           <button
             className="iconbtn mobiletoggle"
             aria-label="Toggle navigation"
+            aria-controls="studio-nav"
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
@@ -206,23 +221,11 @@ export function Studio({ page }: { page: string }) {
               {local.datasets.map((x) => (
                 <option value={x.id} key={x.id}>
                   {x.name}
+                  {x.id === sample.id ? " · Synthetic" : ""}
                 </option>
               ))}
             </select>
-            <button
-              className="iconbtn"
-              aria-label="Switch color theme"
-              onClick={() => {
-                const theme =
-                  document.documentElement.dataset.theme === "dark"
-                    ? "light"
-                    : "dark";
-                localStorage.setItem("ih.theme", theme);
-                document.documentElement.dataset.theme = theme;
-              }}
-            >
-              <SunMoon size={16} />
-            </button>
+            <ThemeSwitch />
             <Link
               href={account.user ? "/studio/settings" : "/account"}
               className="iconbtn"

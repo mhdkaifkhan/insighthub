@@ -89,6 +89,7 @@ export function platform() {
     return db.prepare(sql).all(...args);
   }
   async function mail(to, subject, url) {
+    if (to.endsWith("@passkey.invalid")) return;
     if (testMail) {
       appendFileSync(
         path.join(dir, "mail.ndjson"),

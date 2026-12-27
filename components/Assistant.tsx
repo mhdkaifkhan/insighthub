@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { compareFields } from "@/lib/comparison";
 import { classify } from "@/lib/intent";
 import { profile, fmt } from "@/lib/data";
 import { usePreference } from "@/lib/store";
@@ -8,6 +9,8 @@ import { Columns, Field, Notice } from "./Common";
 import type { ViewProps } from "./Studio";
 const actions = [
   "summary",
+  "trend",
+  "correlation",
   "missing",
   "distribution",
   "chart",
@@ -30,6 +33,7 @@ async function bounded<T>(operation: Promise<T>, ms: number) {
 }
 export default function Assistant({ d, t, scope }: ViewProps) {
   const [col, setCol] = useState(0),
+    [other, setOther] = useState(Math.max(0, t.columns.length - 1)),
     [question, setQuestion] = useState(""),
     [status, setStatus] = useState("Checking WebGPU…"),
     [supported, setSupported] = useState(false),
@@ -93,9 +97,7 @@ export default function Assistant({ d, t, scope }: ViewProps) {
       setStatus("Local model ready.");
     } catch {
       worker.current?.terminate();
-      setStatus(
-        "Model download or initialization failed. Calculation tools are available.",
-      );
+      setStatus("WebGPU could not load. The local CPU classifier is ready.");
     } finally {
       setBusy(false);
     }
@@ -104,7 +106,14 @@ export default function Assistant({ d, t, scope }: ViewProps) {
     const p = profile(t, col),
       s = p.stats,
       name = p.name;
+    if (!t.rows.length)
+      return "This dataset has no rows. Select a populated table.";
+    if (p.type === "Empty" && action !== "missing" && action !== "sql")
+      return name + " has no observed values.";
     switch (action) {
+      case "trend":
+      case "correlation":
+        return compareFields(t, col, other, action);
       case "missing":
         return (
           name +
@@ -185,8 +194,8 @@ export default function Assistant({ d, t, scope }: ViewProps) {
   }
   async function ask() {
     if (!question.trim()) return;
-    if (!engine.current || !active) {
-      const intent = classify(question);
+    const local = classify(question);
+    function record(intent: Action | null) {
       save(
         [
           ...history,
@@ -194,11 +203,20 @@ export default function Assistant({ d, t, scope }: ViewProps) {
             q: question,
             a: intent
               ? answer(intent)
-              : "Please ask about a summary, missing values, distribution, charts, SQL or a report.",
+              : "Please ask for one calculation. Try a summary, missing values, distribution, chart, SQL, report, trend or correlation.",
           },
         ].slice(-30),
       );
       setQuestion("");
+    }
+    if (
+      !engine.current ||
+      !active ||
+      !local ||
+      local === "trend" ||
+      local === "correlation"
+    ) {
+      record(local);
       return;
     }
     setBusy(true);
@@ -222,24 +240,14 @@ export default function Assistant({ d, t, scope }: ViewProps) {
         ?.toLowerCase()
         .trim()
         .replace(/[.]/g, "") as Action;
-      save(
-        [
-          ...history,
-          {
-            q: question,
-            a: actions.includes(intent)
-              ? answer(intent)
-              : "The local model could not select a calculation. Choose a tool below.",
-          },
-        ].slice(-30),
-      );
-      setQuestion("");
+      record(actions.includes(intent) ? intent : local);
     } catch {
       worker.current?.terminate();
       engine.current = null;
       setActive(false);
+      record(local);
       setStatus(
-        "Inference failed or timed out. Reload the model or use a calculation tool.",
+        "WebGPU stopped responding. The CPU classifier handled this question.",
       );
     } finally {
       setBusy(false);
@@ -272,6 +280,16 @@ export default function Assistant({ d, t, scope }: ViewProps) {
           value={col}
           onChange={setCol}
         />
+        <Columns
+          label="Second field for trends or correlation"
+          columns={t.columns}
+          value={other}
+          onChange={setOther}
+        />
+        <p className="muted">
+          Use a date and a measure for daily totals, or two numeric fields for
+          correlation. Answers use the selections above.
+        </p>
         <>
           <Field label="Ask about your dataset">
             <textarea

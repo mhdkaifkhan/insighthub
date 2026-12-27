@@ -107,8 +107,7 @@ export const generateStaticParams = () =>
 type Props = { params: Promise<{ info: string }> };
 export async function generateMetadata({ params }: Props) {
   return {
-    title:
-      (pages[(await params).info]?.title ?? "Information") + " · InsightHub",
+    title: pages[(await params).info]?.title ?? "Information",
   };
 }
 export default async function Info({ params }: Props) {
