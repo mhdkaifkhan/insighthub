@@ -2,7 +2,12 @@ const prod = process.env.NODE_ENV === "production";
 export default {
   devIndicators: false,
   poweredByHeader: false,
-  serverExternalPackages: ["@better-auth/passkey", "better-auth", "@node-rs/argon2", "pg"],
+  serverExternalPackages: [
+    "@better-auth/passkey",
+    "better-auth",
+    "@node-rs/argon2",
+    "pg",
+  ],
   experimental: { cpus: 2 },
   webpack(config, { isServer }) {
     config.resolve.alias["exceljs$"] = "exceljs/dist/exceljs.min.js";
@@ -23,6 +28,10 @@ export default {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
+          },
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Permissions-Policy",

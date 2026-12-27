@@ -1,6 +1,7 @@
 import {
   available,
   emailEnabled,
+  testingSender,
   googleEnabled,
   platform,
 } from "@/server/platform.mjs";
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
     {
       user,
       email: available && emailEnabled,
+      testingSender: available && emailEnabled && testingSender,
       google: available && googleEnabled,
       available,
     },

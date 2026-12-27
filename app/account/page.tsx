@@ -161,6 +161,12 @@ export default function Page() {
                 Continue with Google
               </button>
             )}
+            {account.testingSender && (
+              <Notice>
+                Email is in testing. Only the Resend account address can receive
+                verification and reset links. Use a passkey for a new workspace.
+              </Notice>
+            )}
             {account.email ? (
               <>
                 <form className="stack" onSubmit={submit}>
@@ -246,6 +252,11 @@ export default function Page() {
           </>
         )}
         {msg && <Notice>{msg}</Notice>}
+        <p className="muted prose">
+          <Link href="/privacy">Privacy</Link> ·{" "}
+          <Link href="/terms">Terms</Link> ·{" "}
+          <Link href="/contact">Support</Link>
+        </p>
       </main>
     </>
   );

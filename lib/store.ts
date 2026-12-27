@@ -34,6 +34,7 @@ export async function api(path: string, body?: object) {
 export type Account = {
   user: null | { id: string; name: string; email: string; admin: boolean };
   email: boolean;
+  testingSender?: boolean;
   google: boolean;
   available: boolean;
 };

@@ -31,6 +31,8 @@ export const available =
 const testMail = local && process.env.INSIGHTHUB_TEST_MAIL === "1";
 export const emailEnabled =
   Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM) || testMail;
+export const testingSender =
+  !testMail && /@resend\.dev>?$/i.test(process.env.EMAIL_FROM?.trim() ?? "");
 export const googleEnabled = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
 );
@@ -153,7 +155,14 @@ export function platform() {
         ipAddressHeaders: process.env.VERCEL ? ["x-vercel-forwarded-for"] : [],
       },
     },
+    account: {
+      accountLinking: {
+        allowDifferentEmails: false,
+        disableImplicitLinking: true,
+      },
+    },
     emailAndPassword: {
+      resetPasswordTokenExpiresIn: 1800,
       enabled: emailEnabled,
       requireEmailVerification: true,
       minPasswordLength: 12,
@@ -172,6 +181,7 @@ export function platform() {
         mail(user.email, "Reset your InsightHub password", url),
     },
     emailVerification: {
+      expiresIn: 3600,
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
       sendVerificationEmail: async ({ user, url }) =>
@@ -187,7 +197,18 @@ export function platform() {
       : {},
     user: { deleteUser: { enabled: true } },
     session: { expiresIn: 604800, updateAge: 86400 },
-    rateLimit: { enabled: true, storage: "database", window: 60, max: 75 },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 75,
+      customRules: {
+        "/sign-up/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 60, max: 3 },
+        "/send-verification-email": { window: 60, max: 3 },
+        "/passkey/generate-register-options": { window: 60, max: 10 },
+      },
+    },
   });
   instance = { db, query, auth, postgres };
   return instance;

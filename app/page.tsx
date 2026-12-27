@@ -130,6 +130,13 @@ export default function Home() {
         </section>
       </main>
       <footer className="wrap footer">
+        <nav className="actions" aria-label="Information">
+          <Link href="/about">About</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/contact">Contact</Link>
+          <Link href="/delete-account">Account deletion</Link>
+        </nav>
         <span>
           <LockKeyhole size={14} /> Browser-local guest workspace
         </span>

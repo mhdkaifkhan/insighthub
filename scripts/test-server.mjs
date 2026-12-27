@@ -7,7 +7,10 @@ const env = {
   BETTER_AUTH_URL: "http://localhost:3137",
   DATABASE_URL: "",
   RESEND_API_KEY: "",
-  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_ID: "local-only.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "local-fixture",
+  UPSTASH_REDIS_REST_URL: "",
+  UPSTASH_REDIS_REST_TOKEN: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const run = (args) => spawn(process.execPath, args, { env, stdio: "inherit" });
