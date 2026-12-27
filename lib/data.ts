@@ -9,7 +9,7 @@ export type Dataset = {
   created: string;
 };
 export const LIMIT = {
-  bytes: 2 * 1024 * 1024,
+  bytes: 5 * 1024 * 1024,
   rows: 10000,
   columns: 80,
   cells: 160000,

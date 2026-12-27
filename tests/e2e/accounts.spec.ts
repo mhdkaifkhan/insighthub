@@ -136,7 +136,9 @@ test("password recovery revokes earlier sessions", async () => {
     ).ok(),
   ).toBeTruthy();
   expect((await a.client.get("/api/library")).status()).toBe(401);
-  const replay=await a.client.post("/api/auth/reset-password",{data:{token,newPassword:password()}});
+  const replay = await a.client.post("/api/auth/reset-password", {
+    data: { token, newPassword: password() },
+  });
   expect(replay.ok()).toBe(false);
   const signIn = () =>
     a.client.post("/api/auth/sign-in/email", {

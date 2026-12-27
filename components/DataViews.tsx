@@ -25,6 +25,7 @@ export function ImportStudio({
     [name, setName] = useState(""),
     [encoding, setEncoding] = useState("utf-8"),
     [sheet, setSheet] = useState(""),
+    [note, setNote] = useState(""),
     [sheets, setSheets] = useState<string[]>([]),
     [preview, setPreview] = useState<Table | null>(null),
     [busy, setBusy] = useState(false),
@@ -37,18 +38,22 @@ export function ImportStudio({
     setBusy(true);
     setPreview(null);
     setError("");
-    job<{ table: Table; sheets: string[] }>(
+    job<{ table: Table; sheets: string[]; note?: string }>(
       { kind: "import", file, encoding, sheet },
       ac.signal,
     )
       .then((r) => {
         if (!ac.signal.aborted) {
+          setNote(r.note ?? "");
           setPreview(r.table);
           setSheets(r.sheets);
         }
       })
       .catch((e) => {
-        if (!ac.signal.aborted) setError(e.message);
+        if (!ac.signal.aborted) {
+          if (e.sheets) setSheets(e.sheets);
+          setError(e.message);
+        }
       })
       .finally(() => {
         if (!ac.signal.aborted) setBusy(false);
@@ -57,7 +62,8 @@ export function ImportStudio({
   }, [file, sheet, encoding]);
   function choose(f?: File) {
     if (!f) return;
-    setName(f.name.replace(/\.[^.]+$/, ""));
+    setPreview(null);
+    setName(f.name.replace(/\.[^.]+$/, "").slice(0, 100));
     setSheet("");
     setSheets([]);
     setFile(f);
@@ -75,7 +81,9 @@ export function ImportStudio({
         >
           <FileUp size={34} strokeWidth={1.4} />
           <h2>Drop a dataset here</h2>
-          <p className="muted">CSV, TSV, XLSX, JSON, NDJSON or Parquet · up to 2 MiB</p>
+          <p className="muted">
+            CSV, TSV or XLSX up to 5 MiB · JSON, NDJSON or Parquet up to 2 MiB
+          </p>
           <label
             className="btn primary"
             tabIndex={0}
@@ -90,7 +98,10 @@ export function ImportStudio({
               id="sourcefile"
               type="file"
               accept=".csv,.tsv,.json,.ndjson,.jsonl,.xlsx,.parquet"
-              onChange={(e) => choose(e.target.files?.[0])}
+              onChange={(e) => {
+                choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
             />
           </label>
         </div>
@@ -127,7 +138,7 @@ export function ImportStudio({
         </div>
         {busy && (
           <div className="actions" role="status">
-            Reading file…{" "}
+            <progress aria-label="Checking file" /> Reading and validating…{" "}
             <button
               className="btn outline"
               onClick={() => {
@@ -143,6 +154,7 @@ export function ImportStudio({
         )}
         {error && <Notice>{error}</Notice>}
       </section>
+      {preview && note && <Notice>{note}</Notice>}
       {preview && (
         <section className="panel">
           <div className="panelhead">

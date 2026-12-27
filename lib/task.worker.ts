@@ -10,6 +10,7 @@ self.onmessage = async ({ data }) => {
   } catch (e) {
     self.postMessage({
       error: e instanceof Error ? e.message : "Worker failed.",
+      sheets: e instanceof Error && "sheets" in e ? e.sheets : undefined,
     });
   }
 };

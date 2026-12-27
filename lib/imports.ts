@@ -32,7 +32,7 @@ export function records(input: unknown): Table {
 }
 export function parseText(text: string, format: string): Table {
   text = text.replace(/^\uFEFF/, "");
-  if (text.length > LIMIT.bytes) throw Error("File exceeds 2 MiB.");
+  if (text.length > LIMIT.bytes) throw Error("Text file exceeds 5 MiB.");
   if (format === "json") return records(JSON.parse(text));
   if (format === "ndjson" || format === "jsonl")
     return records(
@@ -48,20 +48,33 @@ export function parseText(text: string, format: string): Table {
         }),
     );
   if (!["csv", "tsv"].includes(format))
-    throw Error("Choose CSV, TSV, JSON, NDJSON or XLSX.");
-  const result = Papa.parse<string[]>(text, {
+    throw Error("Choose CSV, TSV, JSON, NDJSON, XLSX or Parquet.");
+  const parsed: string[][] = [];
+  let cells = 0;
+  Papa.parse<string[]>(text, {
     delimiter: format === "tsv" ? "\t" : ",",
     skipEmptyLines: true,
-    preview: LIMIT.rows + 2,
+    step({ data, errors }) {
+      if (errors.length) throw Error(errors[0].message);
+      if (
+        data.length > LIMIT.columns ||
+        parsed.length > LIMIT.rows ||
+        (cells += data.length) >
+          LIMIT.cells + (parsed[0]?.length ?? data.length)
+      )
+        throw Error(
+          "Limit the table to 80 fields, 10,000 rows and 160,000 cells.",
+        );
+      parsed.push(data);
+    },
   });
-  if (result.errors.length) throw Error(result.errors[0].message);
-  const [header, ...raw] = result.data;
+  const [header, ...raw] = parsed;
   return validate({
     columns: (header ?? []).map((s) => s.trim()),
     rows: raw.map((r) => r.map((v) => (v === "" ? null : v))),
   });
 }
-// Rebuild only bounded OOXML entries before passing bytes to the workbook library.
+// Never extract onto disk. Validate each declared and actual expanded size.
 export async function boundedWorkbook(bytes: ArrayBuffer) {
   const data = new DataView(bytes),
     end = bytes.byteLength - 22;
@@ -126,40 +139,17 @@ export async function boundedWorkbook(bytes: ArrayBuffer) {
     const xml = new TextDecoder().decode(out);
     if (/<!DOCTYPE|<!ENTITY/i.test(xml))
       throw Error("External XML declarations are unsupported.");
-    if (name.startsWith("xl/worksheets/")) {
-      const cells = xml.match(/<c\b/g)?.length ?? 0;
-      if (cells > LIMIT.cells) throw Error("Worksheet is too large.");
-      for (const ref of xml.matchAll(/\br=["']([A-Z]+)(\d+)["']/g)) {
-        const col = [...ref[1]].reduce(
-          (a, c) => a * 26 + c.charCodeAt(0) - 64,
-          0,
-        );
-        if (col > LIMIT.columns || Number(ref[2]) > LIMIT.rows + 1)
-          throw Error("Worksheet range exceeds the import limits.");
-      }
-      for (const ref of xml.matchAll(/<row\b[^>]*\br=["'](\d+)["']/g))
-        if (Number(ref[1]) > LIMIT.rows + 1)
-          throw Error("Worksheet row exceeds the import limits.");
-      if (/<mergeCell\b/.test(xml))
-        throw Error("Unmerge cells before importing this worksheet.");
-    }
     parts[name] = out;
     expanded += length;
   }
-  const { zipSync } = await import("fflate");
-  const { Workbook } = await import("exceljs");
-  const book = new Workbook();
-  await book.xlsx.load(
-    zipSync(parts, { level: 0 }) as unknown as Parameters<
-      typeof book.xlsx.load
-    >[0],
-  );
-  return book;
+  return parts;
 }
 export async function importFile(file: File, sheet: string, encoding: string) {
-  if (file.size > LIMIT.bytes) throw Error("Files must be 2 MiB or smaller.");
-  const format = file.name.split(".").at(-1)?.toLowerCase() ?? "",
-    bytes = await file.arrayBuffer();
+  const format = file.name.split(".").at(-1)?.toLowerCase() ?? "";
+  const mb = ["csv", "tsv", "xlsx"].includes(format) ? 5 : 2;
+  if (file.size > mb * 1024 * 1024)
+    throw Error("This format supports up to " + mb + " MiB.");
+  const bytes = await file.arrayBuffer();
   if (format === "parquet") {
     const { parquetMetadata, parquetReadObjects } = await import("hyparquet");
     const metadata = parquetMetadata(bytes);
@@ -210,36 +200,8 @@ export async function importFile(file: File, sheet: string, encoding: string) {
     return { sheets: [] as string[], table: validate({ columns, rows }) };
   }
   if (format === "xlsx") {
-    const book = await boundedWorkbook(bytes),
-      ws = sheet ? book.getWorksheet(sheet) : book.worksheets[0];
-    if (
-      !ws ||
-      ws.rowCount > LIMIT.rows + 1 ||
-      ws.columnCount > LIMIT.columns ||
-      ws.rowCount * ws.columnCount > LIMIT.cells + LIMIT.columns
-    )
-      throw Error("Choose a worksheet within the import limits.");
-    const cell = (row: number, i: number): Cell => {
-      const c = ws.getCell(row, i + 1);
-      if (c.type === 6)
-        throw Error("Convert formula cells to values before importing.");
-      if (c.value instanceof Date) return c.value.toISOString().slice(0, 10);
-      return typeof c.value === "object" && c.value !== null
-        ? c.text
-        : scalar(c.value);
-    };
-    const columns = Array.from({ length: ws.columnCount }, (_, i) =>
-      String(cell(1, i) ?? "").trim(),
-    );
-    return {
-      sheets: book.worksheets.map((w) => w.name),
-      table: validate({
-        columns,
-        rows: Array.from({ length: Math.max(0, ws.rowCount - 1) }, (_, i) =>
-          columns.map((_, j) => cell(i + 2, j)),
-        ),
-      }),
-    };
+    const { worksheet } = await import("./worksheet");
+    return worksheet(await boundedWorkbook(bytes), sheet);
   }
   let text;
   try {

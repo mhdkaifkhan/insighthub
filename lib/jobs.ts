@@ -21,7 +21,8 @@ export function job<T>(data: object, signal: AbortSignal): Promise<T> {
     signal.addEventListener("abort", cancel, { once: true });
     worker.onmessage = ({ data }) => {
       finish();
-      if (data.error) reject(Error(data.error));
+      if (data.error)
+        reject(Object.assign(Error(data.error), { sheets: data.sheets }));
       else resolve(data.result);
     };
     worker.onerror = () => {
