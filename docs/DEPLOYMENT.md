@@ -22,6 +22,32 @@ The production Upstash Free instance uses UPSTASH_REDIS_REST_URL and UPSTASH_RED
 
 Run the production smoke script with the public origin. Set LIVE_PASSKEY_TEST=1 only for the hosted Playwright passkey test. This limits the suite to two synthetic users, which it deletes in cleanup. Verify the returned cleanup statuses and new fixture counts. Keep the default test suite on localhost.
 
+## Authentication and provider acceptance
+
+The default test path is local. The Playwright server uses isolated SQLite, a local mail sink, a fixture Google client for redirect checks and no Redis connection. Keep all fixture flags out of production. The production sender was checked against the intended Resend test identity. The provider permits delivery only to the registered Resend mailbox. Public email registration needs a verified sender domain and a new deployment. Do not use arbitrary recipients to test it.
+
+Google sign-in remains in Testing. The owner verified a real sign-in before these changes. No Google consent or publishing action was performed during this release. Automatic linking of a new provider to an existing email identity is disabled. Use the original sign-in method. A passkey registration always starts a separate workspace. A verified Google account is not proof of a working mailbox integration.
+
+For Google Auth Platform, open [Branding](https://console.cloud.google.com/auth/branding) in the project that owns the configured client. Confirm the application name, monitored support email, developer contacts and the following public links.
+
+| Field | URL |
+| --- | --- |
+| Home | https://insighthub-mhdkaifkhan.vercel.app/ |
+| Privacy | https://insighthub-mhdkaifkhan.vercel.app/privacy |
+| Terms | https://insighthub-mhdkaifkhan.vercel.app/terms |
+| Support | https://insighthub-mhdkaifkhan.vercel.app/contact |
+| About | https://insighthub-mhdkaifkhan.vercel.app/about |
+| Deletion | https://insighthub-mhdkaifkhan.vercel.app/delete-account |
+
+In [Clients](https://console.cloud.google.com/auth/clients) confirm the web redirect URI in the table above. Check [Data Access](https://console.cloud.google.com/auth/scopes) for only the required identity scopes. Under [Audience](https://console.cloud.google.com/auth/audience) retain approved test users while testing. Check Google's actual authorized domain and ownership prompts. Use [Search Console](https://search.google.com/search-console) with a project owner or editor account if required. Never assert ownership of the hosting provider's parent domain. If Google will not accept the hosted subdomain, keep Testing enabled until a verifiable domain is available. The public pages alone cannot guarantee approval. Review [Google's branding guidance](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification) before the owner decides whether to submit branding or publish.
+
+### Manual verification
+
+1. In a private window open /account and sign in with an approved Google test identity. Reload /studio, check the same account, sign out and verify the personal library is no longer accessible. Do not link, reset or remove an existing owner identity for testing.
+2. For [Resend testing](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) use only the Resend account mailbox and only if it is a fresh, disposable InsightHub identity. If already associated with a real account, defer this step to a verified sender and dedicated recipient. Check delivery events in the Resend dashboard without sharing links or tokens.
+3. Register using a unique test password, confirm access is blocked until verification, open the verification link within one hour, sign in and request recovery. On the disposable identity only, use the reset within 30 minutes, confirm the prior session is invalid and the same token cannot be reused. Request another link and wait over 30 minutes to confirm expiry. Remove only your disposable fixture.
+4. For suspected delivery failures check sender verification, production scope and the latest redeployment. A generic acknowledgement does not prove receipt. Never paste mail links, headers or credentials into issue reports.
+
 ## Release checklist
 
 1. Review the diff, run the development checks and confirm the target project, source revision and environment. Check account quotas and ensure billing stays disabled.

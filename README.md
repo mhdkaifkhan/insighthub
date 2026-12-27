@@ -16,8 +16,14 @@
 | SQL | Single-table SQLite WASM worker, restricted SELECT, highlighted editor, history, chart and CSV. |
 | Modelling | Chronologically evaluated linear forecast, IQR anomalies and standardized K-means. |
 | Reporting | Local snapshots, printable PDF, CSV and Excel. |
-| Account services | Live passkeys, private PostgreSQL copies, owner-specific Redis listings and revocable summaries. Verified email and recovery tested locally. Google and mail credentials pending. |
-| Assistant | Local Naive Bayes inference for six calculations. Optional WebLLM remains hardware-dependent. |
+| Account services | Live passkeys, private PostgreSQL copies, owner-specific Redis listings and revocable summaries. Google sign-in is in Testing. Email registration and recovery were tested locally. Resend delivery is restricted to its account mailbox. |
+| Assistant | Local Naive Bayes inference for eight calculations including daily endpoint changes and pairwise Pearson correlation. Optional WebLLM remains hardware-dependent. |
+
+## Input and privacy
+
+Import CSV, TSV or XLSX up to 5 MiB, or JSON, NDJSON or flat Parquet up to 2 MiB. Tables support up to 10,000 rows, 80 columns and 160,000 cells. The independent account request limit is 3,000,000 bytes. Original file bytes stay in the browser. Saving a private copy uploads the original table and its transformation recipe.
+
+[About](https://insighthub-mhdkaifkhan.vercel.app/about) · [Privacy](https://insighthub-mhdkaifkhan.vercel.app/privacy) · [Terms](https://insighthub-mhdkaifkhan.vercel.app/terms) · [Support](https://insighthub-mhdkaifkhan.vercel.app/contact) · [Deletion](https://insighthub-mhdkaifkhan.vercel.app/delete-account)
 
 ## Run locally
 

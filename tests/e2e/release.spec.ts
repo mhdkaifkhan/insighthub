@@ -58,6 +58,22 @@ test("black theme, keyboard navigation, public information and responsive studio
       await page.locator(".chart canvas").first().waitFor();
     for (const width of [1440, 820, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      if (path === "/studio" || path === "/studio/builder") {
+        await page.locator(".chart canvas").first().waitFor();
+        await expect
+          .poll(() =>
+            page.locator(".chart").evaluateAll((plots) =>
+              plots.every((plot) => {
+                const canvas = plot.querySelector("canvas");
+                return (
+                  !!canvas &&
+                  Math.abs(canvas.clientWidth - plot.clientWidth) < 2
+                );
+              }),
+            ),
+          )
+          .toBe(true);
+      }
       const overflow = await page.evaluate(async () => {
         await new Promise(requestAnimationFrame);
         return document.documentElement.scrollWidth - window.innerWidth;

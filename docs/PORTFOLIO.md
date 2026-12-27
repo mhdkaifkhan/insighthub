@@ -18,7 +18,7 @@ I built InsightHub to answer a practical question. When a dashboard total change
 
 My demo starts with a small CSV containing a duplicate. I remove the duplicate, check the result in SQL and export the cleaned table. A second example uses 1,605 synthetic sales records to explore revenue and evaluate a chronological forecast.
 
-Building it taught me to separate browser analysis from account storage, test ownership with independent users and measure the limits of local AI inference. The public guest studio is available now. Passkey accounts and CPU inference are live. Google and mail delivery need provider credentials.
+Building it taught me to separate browser analysis from account storage, test ownership with independent users and measure the limits of local AI inference. The public guest studio is available now. Passkey accounts and CPU inference are live. Google is in Testing and email delivery is restricted to a single test mailbox.
 
 Try the [demo](https://insighthub-mhdkaifkhan.vercel.app) or explore the [source](https://github.com/mhdkaifkhan/insighthub).
 

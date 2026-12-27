@@ -1,5 +1,18 @@
 # Verification record
 
+## Release gate following 32c8c62
+
+Node 24.22.3 and pnpm 11.25.0. Type checking, ESLint, a production build and the production dependency audit passed. All 46 unit tests and all 11 local Playwright scenarios passed, with no skips. The final Edge suite took 54.5 seconds. Earlier runs exposed an exact-label worksheet selector timeout and an intermittent tablet chart overflow. The revised test uses the accessible combobox role and checks actual canvas width after resizing.
+
+- Authentication includes local email verification, password reset and rejection of invalid or reused tokens, foreign-origin and callback rejection, passkey session continuity, revoked session rejection, two-user isolation, stale snapshot denial and disposable account removal. Google redirect checks used an isolated test client and stopped before consent. The owner reported a successful Google sign-in on the prior deployment.
+- Import coverage includes styled XFD1048576, offset headers, Unicode, sparse data, duplicate headers, mixed values, Excel dates, malformed archives, invalid first-sheet recovery, genuine excess width and a CSV above 2 MiB.
+- The dark theme route sweep covered the landing page, account page, five public information pages and 13 studio routes at 1440, 820 and 390 CSS pixels. Selected landing, overview, privacy, account and import screens received automated accessibility checks. Keyboard theme selection and Escape navigation passed. No claim of full accessibility conformance.
+- Runtime role inspection returned no superuser, role creation, database creation, inheritance or row-security bypass privileges. Anonymous and authenticated browser roles lacked schema usage and direct table reads. No database policy change was made.
+- Three local runs formatting 10,000 values measured 267, 217 and 232 ms before reusing Intl.NumberFormat and 19, 4 and 4 ms afterward. This microbenchmark does not predict network or end-user latency.
+- Public GitHub Actions [run 52025249796](https://github.com/mhdkaifkhan/insighthub/actions/runs/52025249796) passed for 32c8c62. Check the new revision separately.
+
+Outstanding manual tests include the actual reported workbook, physical passkeys, Google consent after release, provider linking with disposable identities, external verification and reset delivery, elapsed token expiry and optional GPU generation. See DEPLOYMENT.md.
+
 ## Production revision f03efff8
 
 The Mumbai deployment reached READY. Edge registered two separate passkey users with virtual CTAP2 authenticators on the public domain. Sign-out and reauthentication preserved identity. The API denied foreign reads and deletes (404), admin access (403) and stale writes (409). Revocation made the aggregate URL return 404. Both account deletions returned 200. Supabase confirmed zero users, passkeys, datasets and shares afterward and no direct browser read access across nine tables. Upstash reported a cache hit.
